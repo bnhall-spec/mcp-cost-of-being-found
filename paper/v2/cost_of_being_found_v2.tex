@@ -1,0 +1,482 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{The Cost of Being Found:\\[2pt]
+\large Eighteen Weeks of Server-Side Observation After One MCP Registry Listing, With an Unlisted Control}
+\author{Bowman Hall\\Independent researcher\\\texttt{bnhall@utexas.edu}}
+\date{Version 2 \textbullet{} December 2026\\[2pt]\small Version 1 (September 2026): \href{https://doi.org/10.5281/zenodo.23070611}{doi:10.5281/zenodo.23070611}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent On 12 August 2026 a remote Model Context Protocol (MCP) server was published to the official MCP registry
+under a DNS-verified namespace. Version 1 of this paper reported what arrived at that server over the following
+45 days. This version extends the series to 126 days and adds a control: a second host run by the same operator in the
+same cloud region, with no MCP endpoint and no listing, observed over the same period.
+
+The control separates two things that version 1 could not. The listing caused the MCP traffic. On the listed host,
+requests to MCP endpoints rose from 0.71 per day over 247 logged days before the listing to 1,477 per day after it;
+on the control they moved from 0.59 to 2.4. OAuth discovery requests and self-declared MCP clients appeared on the
+listed host only. The listing did not cause the hostile traffic. Requests for \code{.env} files and other secrets
+reached the listed host at 158--559 per day in the months before the listing and 277--500 in the full months after it,
+and reached the unlisted control at comparable rates. A wave of requests matching the Vite dev-server file-disclosure vulnerability
+CVE-2026-39364 began in August on both hosts at the same time. It coincided with the listing and was not caused by it.
+
+Three further results come from the longer window. Growth slowed after six weeks: the daily request count rose by
+22 per day over weeks 0--5 ($R^2 = 0.69$) and by 6.5 per day thereafter ($R^2 = 0.24$), while distinct sources per
+week kept rising, from 316 to 1,315. Capability listings still dwarf use: 45,416 \code{tools/list} requests
+against 1,299 \code{tools/call}, 35 to 1. And MCP has entered generic scanning: the unlisted control, which never
+offered MCP, received blind probes for MCP endpoints at 0.4--0.8 per day until September and 2.3--4.4 per day from
+October.
+
+This version also corrects version 1. \code{server/discover}, described there as a method outside the
+specification, is defined in MCP protocol revision 2026-07-28; the traffic reported for it measures adoption of
+that revision, not a convention forming without one. The pre-listing baseline and two polling measurements are
+restated (\S\ref{sec:changes}).
+\end{abstract}
+
+\section{Introduction}
+
+The Model Context Protocol has acquired a registry, a directory ecosystem, automated screening services, conformance
+graders and a population of monitoring infrastructure. Its measurement literature is almost entirely outside-in:
+researchers enumerate servers from registries or internet-wide scans and then probe them
+\cite{guo,zhou,li,zhao,padilla,sohail}. That vantage point answers questions about the population of servers. It cannot
+answer questions about the population of clients, because a prober is not a client, and it cannot measure what it
+costs to take part, because that cost is borne by operators and visible only in their logs.
+
+Version 1 of this paper reported the inside-out view from one server for the 45 days after a single registry listing:
+a pre-listing baseline, the growth of the client population, tool invocation measured directly, protocol conformance
+at the authentication boundary, and two failures of user-agent classification. Its central limitation was that it had
+one host and therefore no way to say which of the traffic the listing had caused. A reader could fairly take its
+reports of secret-file scanning and spoofed crawler identities as part of the cost of being found.
+
+This version adds the comparison that was missing. A second host, run by the same operator in the same cloud region,
+serves a static site with no MCP endpoint and was never listed anywhere. Its logs cover March to December 2026, and the
+listed host's logs cover December 2025 to December 2026, so each host has its own months before the listing as well as
+the months after it. Comparing the four cells separates what the listing caused from what any public server receives.
+
+Our contributions in this version are:
+\begin{enumerate}
+\item \textbf{A controlled before-and-after.} The listing raised MCP traffic by three orders of magnitude on the listed
+host and left the control flat; hostile traffic was unchanged by the listing on either host (\S\ref{sec:did}).
+\item \textbf{A 126-day series.} Growth in volume slowed after six weeks while the number of distinct sources continued
+to rise; capability listings outnumber tool invocations 35 to 1 (\S\ref{sec:series}, \S\ref{sec:tools}).
+\item \textbf{MCP in generic scanning.} Blind probes for MCP paths reached a host that never offered MCP, rising
+sharply from October 2026 (\S\ref{sec:blind}).
+\item \textbf{Protocol adoption seen from a server.} The ratio of \code{server/discover} to \code{initialize} rose
+every month, from 4.8\% to 36.8\%, as clients moved to the 2026-07-28 revision; agent-to-agent protocol verbs
+arrived at MCP endpoints on 92 days (\S\ref{sec:discover}).
+\item \textbf{Retained from version 1:} the 45-day measurements of tool invocation, RFC 9728 conformance, client
+dispersion and identity forgery, and the directory screening pipeline, now set against the control.
+\end{enumerate}
+
+\subsection{What is not claimed}
+Registry propagation is not presented as a finding; that a single registry record reaches directories nobody
+submitted to is documented by operators \cite{kothari,medori}. AI user-agent spoofing is documented by Cloudflare and
+others \cite{cloudflare}. Nor do we claim that being listed exposes a server to attack: \S\ref{sec:did} shows the
+opposite. The watcher population itself is not a discovery of this paper; a contemporaneous server reports a
+comparable pattern \cite{fomite}. Our contribution is the quantitative, longitudinal and now controlled treatment.
+
+\subsection{Changes from version 1}\label{sec:changes}
+\begin{itemize}
+\item \textbf{\code{server/discover} is in the specification.} Version 1 stated that the method is not in the MCP
+specification and read its use by 100 clients as a convention forming outside it. It is defined in protocol revision
+2026-07-28 (SEP-2575) as the stateless discovery request of the specification \cite{discover,rubysdk}. The
+observation stands; its interpretation is withdrawn and replaced in \S\ref{sec:discover}. The studied server answered
+the method with $-32601$ until 22 November 2026.
+\item \textbf{Baseline definition.} Version 1 described its 6.4 requests per day as requests for the \code{/mcp}
+path. The script that produced it counted a broader discovery surface (\code{/mcp}, OAuth and MCP \code{.well-known}
+documents, \code{llms.txt} and \code{openapi.json}) and did not exclude the operator's own addresses. This version
+counts MCP endpoint paths only and excludes the operator; on that definition the listed host's pre-listing rate is
+0.71 per day (\S\ref{sec:baseline}). The 230-fold increase reported in version 1 is correct for its own definition;
+the endpoint-only increase is about 2,000-fold.
+\item \textbf{The heaviest monitor's interval.} The ``two-second median interval'' reported for \code{mcpbeat} is
+the spacing within a pair of requests it sends together. Its checks recur about every 16 minutes (\S\ref{sec:polling}).
+\item \textbf{The opt-out did not last.} The monitor that reduced its rate to one request every three days after an
+opt-out was polling about hourly again by December (\S\ref{sec:polling}).
+\item \textbf{Single intervention, bounded.} The single-listing design holds until 9 October 2026. Later changes on the
+listed host are dated in \S\ref{sec:intervention} and marked wherever they bear on a result.
+\end{itemize}
+
+\section{Method}
+
+\subsection{The vantage points}
+\textbf{Listed host.} A remote MCP server attached to a production travel-search service, in continuous operation since
+12 August 2026. For the first 45 days it required a credential for every tool invocation and answered unauthenticated
+callers with HTTP 401 and RFC 9728 \cite{rfc9728} discovery metadata.
+
+\textbf{Control host.} A second domain operated by the same author on the same cloud provider and in the same region,
+serving a single static page. It has no MCP endpoint and no OAuth metadata, and it has never been submitted to any registry or directory. It is exposed to the same internet-wide scanning as the
+listed host and to almost none of the MCP ecosystem's discovery channels. Its logs run from 5 March to 16 December 2026.
+
+\subsection{The intervention and later changes}\label{sec:intervention}
+The intervention is a single publication to the official MCP registry at 17:25 UTC on 12 August 2026, under a
+DNS-verified namespace. No other submission was made before 10 October. Later operator actions on the listed host,
+each dated so that its effect can be separated:
+\begin{itemize}
+\item \textbf{26 September:} two of the server's own conformance defects reported in version 1 were corrected.
+\item \textbf{10 October:} the operator claimed the server's entry in one third-party directory, which had listed it
+from the registry.
+\item \textbf{18--22 November:} the server added a second tool, answerable without a credential, and a second
+endpoint for consumer connector directories with a submission to one of them (21 November), a republished registry
+entry and support for \code{server/discover} (22 November). From 21 November the server no longer publishes
+authorization-server metadata.
+\item \textbf{27 November:} the application log began recording each client's declared \code{clientInfo} name.
+\end{itemize}
+We therefore treat 12 August--9 October (days 0--57) as the clean single-intervention window, and report later weeks as
+what followed, with these changes marked.
+
+\subsection{Baseline}\label{sec:baseline}
+The listed host's access logs survive for 247 days before the listing (8 December 2025 to 11 August 2026, with gaps
+where only saved copies exist); days without logs are excluded from every rate. Over those days the MCP endpoint
+paths\footnote{\code{/mcp}, \code{/sse}, \code{/messages}, \code{/a2a}, \code{/api/mcp}, \code{/v1/mcp} and
+\code{/rpc/mcp}, with or without a trailing path or query.} were requested 0.71 times per day, 1.45 per day in July,
+all against an endpoint that did not exist. The control's 160 pre-listing days give 0.59 per day.
+
+\subsection{Terminology}
+\textbf{Source}: a distinct network source address. \textbf{Declared client}: the identity in the User-Agent header, or
+from 27 November the \code{clientInfo} name a client sends with \code{initialize}. \textbf{Vendor identity}: an
+organization or product name claimed in a User-Agent. Counts of sources and of declared clients are reported
+separately and never summed.
+
+\subsection{Classes of request}
+Requests are assigned to classes by path alone, identically on both hosts: MCP endpoint (as above); OAuth discovery
+(RFC 9728 protected-resource metadata and RFC 8414 or OpenID authorization-server metadata); agent discovery
+(\code{.well-known} MCP, agent-card, AI-plugin and x402 documents, \code{mcp.json}, \code{llms.txt}); and eight hostile
+classes: \code{.env} and other secret files; Vite dev-server paths and import queries; the specific CVE-2026-39364
+pattern of a secret file requested with a \code{raw} or \code{import} query \cite{cve}; path traversal; WordPress;
+PHP probes; administrative and infrastructure consoles; and backup or dump files. A request may fall into more than
+one class. Tool invocation and JSON-RPC methods are measured from the listed host's application log, which records the
+method, whether a credential was presented and the outcome for every request; the access log cannot supply them.
+Version 1's behavioral classification of clients (\S2.5 of that version) is unchanged and is used only where its
+45-day results are retained.
+
+\subsection{Ethics and data release}
+Only derived aggregates are published. The aggregation script reduces every source address to a salted hash held in
+memory for one run; its output contains no address, query string, OAuth value or end-user query text, and is checked
+for address-like strings before release. Raw logs are not released. No defensive configuration, threshold or rule is
+described. No attempt was made to authenticate as another party or to interact with any third-party system observed
+here. Scripts and derived data: \url{https://github.com/bnhall-spec/mcp-cost-of-being-found}.
+
+\section{Results}
+
+\subsection{What the listing caused, and what it did not}\label{sec:did}
+
+\begin{table}[t]
+\centering\small
+\caption{Requests per day by class, before and after the listing, on the listed host and the unlisted control.
+Before: listed host 8 Dec 2025--11 Aug 2026 (247 logged days); control 5 Mar--11 Aug 2026 (160 days). After: 13 Aug--16
+Dec 2026 (126 days) on both. The first row gives means over each period; other rows give the lowest and highest monthly
+means, using the full months September--December for ``after'' and excluding December 2025, a partial month, for the
+listed host's ``before''.}
+\label{tab:did}
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{listed host} & \multicolumn{2}{c}{unlisted control}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+class & before & after & before & after\\
+\midrule
+MCP endpoint & 0.71 & 1,477 & 0.59 & 2.4\\
+\quad monthly range & 0.45--1.45 & 1,430--2,178 & 0.44--0.74 & 0.37--4.4\\
+OAuth discovery & 0.0--0.25 & 33--291 & 0.0--0.16 & 0.0--0.13\\
+agent discovery & 0.04--0.52 & 56--251 & 0.10--0.52 & 0.61--1.0\\
+\midrule
+\code{.env} / secrets & 158--559 & 277--500 & 93--270 & 169--358\\
+Vite dev-server paths & 0.2--4.6 & 0.9--29 & 0.2--4.7 & 3.2--35\\
+CVE-2026-39364 pattern & 0.0--0.4 & 0.0--11 & 0.0--0.06 & 0.0--13\\
+path traversal & 0.3--83 & 5.1--27 & 0.3--32 & 6.8--35\\
+WordPress & 50--875 & 29--145 & 22--123 & 19--116\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:did} and Figure~\ref{fig:did} give the four cells. The MCP endpoint of the listed host went from under
+one request a day to 1,430--2,178 a day in every full month after the listing. The control, exposed to the same
+scanning, stayed below five a day throughout. OAuth discovery and agent discovery requests show the same contrast, and
+no request on the control declared an MCP client name. The traffic that MCP measurement studies describe is caused
+by being listed.
+
+The hostile classes behave differently. Secret-file requests were as heavy on the listed host in the months before the
+listing as after it, and the unlisted control received them at comparable rates. WordPress probing on the listed host
+fell over the year. Requests for Vite dev-server paths and the CVE-2026-39364 pattern did rise in August, the month of
+the listing, but they rose on both hosts in the same month, by similar amounts, and fell on both from November
+(Figure~\ref{fig:hostile}). The vulnerability was published in April 2026 \cite{cve}; the August wave is an
+internet-wide scanning campaign that the listing coincided with. None of the hostile classes can be attributed to the
+listing.
+
+This matters for how version 1 is read. Its \S3.4 reported 4,420 requests for \code{.env} files, Vite paths and
+traversal from sources that also forged vendor identities. Those requests were real, but on this evidence they are
+the ordinary background of any public server, not a cost of being found.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig1.pdf}
+\caption{Mean daily requests to MCP endpoint paths by month (log scale). August 2026 mixes 11 days before the listing
+with 19 after. The control has no logs before March 2026.}
+\label{fig:did}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig2.pdf}
+\caption{Hostile request classes by month on both hosts. The August--October wave of Vite and CVE-2026-39364 requests
+reached the listed host and the unlisted control in the same months.}
+\label{fig:hostile}
+\end{figure}
+
+\subsection{The series over eighteen weeks}\label{sec:series}
+
+\begin{table}[t]
+\centering\small
+\caption{Weekly MCP-endpoint traffic on the listed host. Week 0 begins on the listing day; week 18 is a single day
+and is shown for completeness only. Rules mark the operator actions of \S\ref{sec:intervention}.}
+\label{tab:weeks}
+\begin{tabular}{rlrrr}
+\toprule
+week & dates (2026) & requests & per day & sources\\
+\midrule
+0 & 13--18 Aug & 4,776 & 796 & 316\\
+1 & 19--25 Aug & 7,125 & 1,018 & 377\\
+2 & 26 Aug--1 Sep & 7,082 & 1,012 & 357\\
+3 & 2--8 Sep & 7,689 & 1,098 & 361\\
+4 & 9--15 Sep & 9,130 & 1,304 & 448\\
+5 & 16--22 Sep & 11,647 & 1,664 & 445\\
+6 & 23--29 Sep & 12,076 & 1,725 & 440\\
+7 & 30 Sep--6 Oct & 8,793 & 1,256 & 521\\
+\midrule
+8 & 7--13 Oct & 10,993 & 1,570 & 614\\
+9 & 14--20 Oct & 11,203 & 1,600 & 860\\
+10 & 21--27 Oct & 10,693 & 1,528 & 832\\
+11 & 28 Oct--3 Nov & 10,437 & 1,491 & 839\\
+12 & 4--10 Nov & 10,025 & 1,432 & 831\\
+13 & 11--17 Nov & 10,168 & 1,453 & 825\\
+\midrule
+14 & 18--24 Nov & 12,112 & 1,730 & 932\\
+15 & 25 Nov--1 Dec & 10,359 & 1,480 & 857\\
+16 & 2--8 Dec & 13,735 & 1,962 & 921\\
+17 & 9--15 Dec & 15,202 & 2,172 & 1,315\\
+18 & 16 Dec & 2,901 & 2,901 & 393\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:weeks} and Figure~\ref{fig:weeks} give the series. Version 1 reported that request volume flattened
+after week two while the number of distinct clients kept rising. Over 18 weeks the picture is similar but slower. A
+least-squares line through the daily request counts rises by 22.1 per day over weeks 0--5 ($R^2 = 0.69$, mean 1,157)
+and by 6.5 per day from week 6 ($R^2 = 0.24$, mean 1,632); over all 126 days the slope is 7.7 per day ($R^2 = 0.52$).
+Volume grew quickly for six weeks and then drifted upward with much more variation. Distinct sources per week did not
+level off: about 360 in weeks 1--3, about 440 in weeks 4--6, 830--930 from week 9 to week 16 and 1,315 in week 17.
+The step in weeks 8--9 follows the operator's claim of a directory entry on 10 October; the rise in December follows the
+changes of 18--22 November and includes one client that alone made about 4,000 OAuth discovery requests. Neither step
+can be attributed to the original listing alone.
+
+Version 1 reported non-convergence at six weeks and could not distinguish sustained growth from an early phase of a
+curve that saturates later. With 18 weeks the answer is mixed: request volume behaves like a curve that has largely
+saturated, at roughly 1,500 requests a day, while the population of sources has not.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig3.pdf}
+\caption{Weekly mean of daily MCP-endpoint requests (bars) and distinct sources per week (line) on the listed host,
+weeks 0--17. Dotted lines mark the operator's directory claim (10 October) and the November changes.}
+\label{fig:weeks}
+\end{figure}
+
+\subsection{Tool invocation}\label{sec:tools}
+Version 1 found that in the first 45 days 126 \code{tools/call} requests were made and none was served: 62 were
+refused as unauthorized and 64 failed before authentication. That result stands.
+
+Over 126 days the application log records 53,850 \code{initialize}, 45,416 \code{tools/list} and 1,299
+\code{tools/call} requests, a ratio of 35 capability listings for every attempted invocation (105 to 1 in the first 45
+days). Of the 1,299 calls, 486 were refused as unauthorized, 253 failed with a protocol error, 190 reached a tool and
+returned a tool-level error, and 370 succeeded. The change in the ratio follows the server's own change: from late
+November it offered a tool that answers without a credential. Calls came from few clients. The largest groups were
+clients sending no User-Agent (352), a generic Go client (162), which made one call at 01:02 UTC on 50 separate days
+without altering its request, and the screening directory's own agent (97), discussed in \S\ref{sec:screen}.
+
+The conclusion of version 1 therefore needs one qualification. The ecosystem reads capabilities far more than it
+uses them, at every point in the series. But the zero-invocation result of the first 45 days reflected a server that
+required a credential nobody had; when an uncredentialed tool appeared, a small number of agents began to use it.
+
+\subsection{Conformance}
+\textbf{GET to a POST-only endpoint.} Version 1 reported 7,475 GET requests to the POST-only endpoint in 45 days,
+including 2,236 from a client identifying as Bun. Over 126 days the total is 17,005: 6,460 from the generic node
+client (253 sources) and 3,327 from Bun (59 sources). Monthly totals were 2,280 (August, from the 12th), 4,778
+(September), 5,742 (October), 3,324 (November) and 881 (1--16 December). The error was still being made four months
+after the listing, though less often by December.
+
+\textbf{RFC 9728 discovery.} Version 1's Table~3 (171 sources, 111 completing the chain) describes the first 45 days
+and is not repeated. Over 126 days, of 9,245 sources that requested an MCP endpoint, 369 (4.0\%) fetched
+protected-resource metadata or received a 401, 233 (2.5\%) fetched authorization-server metadata, and 6 went on to
+request authorization and token endpoints. From 21 November the server publishes no authorization-server metadata,
+so the later steps measure clients' persistence rather than a working flow.
+
+\subsection{Protocol adoption: \texorpdfstring{\code{server/discover}}{server/discover} and agent-to-agent verbs}\label{sec:discover}
+
+\begin{table}[t]
+\centering\small
+\caption{\code{server/discover} and \code{initialize} requests by month on the listed host. The server answered
+\code{server/discover} with $-32601$ until 22 November 2026.}
+\label{tab:discover}
+\begin{tabular}{lrrr}
+\toprule
+month (2026) & \code{server/discover} & \code{initialize} & ratio\\
+\midrule
+August (from the 12th) & 241 & 5,039 & 4.8\%\\
+September & 1,482 & 10,885 & 13.6\%\\
+October & 2,897 & 13,309 & 21.8\%\\
+November & 3,692 & 14,911 & 24.8\%\\
+December (1--16) & 3,567 & 9,706 & 36.8\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Protocol revision 2026-07-28 introduced a stateless lifecycle in which \code{server/discover} replaces the
+\code{initialize} handshake for learning a server's versions and capabilities \cite{discover,rubysdk}. Version 1 saw
+1,524 such requests in 45 days and read them as a convention forming outside the specification. That reading was
+wrong. The requests measure clients adopting a revision dated two weeks before the listing.
+
+Measured this way, adoption rose every month (Table~\ref{tab:discover}), from one \code{server/discover} for every 21
+\code{initialize} requests in August to one for every 2.7 in December, a total of 11,879. Clients continued to send it
+for three months while this server answered $-32601$, which implies they fell back to \code{initialize} rather than
+giving up. The heaviest senders were a registry collector (3,417), Anthropic's connector client (1,530), a crawler
+identifying as \code{histor} (1,199) and the generic node client (1,192). A server operator sees a specification
+revision being adopted in traffic before most server implementations support it, and this server was among those that
+did not.
+
+Methods that no MCP revision defines did arrive, 1,821 times. The most frequent are not invented MCP methods but verbs
+of the Agent2Agent protocol: \code{message/send} (879 requests on 92 days from 58 sources), \code{SendMessage} (160),
+\code{tasks/get} (115) and \code{GetTask} (89). Agents are sending one protocol's requests to another protocol's
+endpoint, persistently. The host also serves an Agent2Agent endpoint, which may explain how some of these clients
+found it, but not why they address the MCP path. The remainder are liveness probes under private method names and
+deliberate unknown-method checks by conformance graders.
+
+\subsection{MCP in generic scanning}\label{sec:blind}
+The control never served MCP, so every request it received for an MCP path was a blind probe. These ran at 12--25 a
+month from March to August, fell to 11 in September, then rose to 72 in October, 133 in November and 70 in the first
+16 days of December: 397 requests from 232 sources. One scanner identifying itself as Infrawatch accounts for 210 of
+them and a generic Python HTTP client for 140. The listed host received the same scanner's probes of paths it did not
+serve. From October 2026, MCP endpoint paths are part of general-purpose scanning lists that reach servers with no
+connection to the MCP ecosystem. The volumes are small; the change in kind is the finding.
+
+\subsection{Two failures of user-agent classification, revisited}
+\textbf{Dispersion}, from version 1, is unchanged: one declared monitor polled from 877 sources over 126 days (555 in
+the first 45), and the generic node client from 661.
+
+\textbf{Impersonation.} Version 1 found 42 datacentre sources presenting two or more forged vendor identities in shared,
+tool-specific sets, and proposed the identity set as a fingerprint of the software. The control shows that these
+toolkits are not drawn by the listing. Sources presenting six or more different crawler and assistant identities
+numbered 37 on the listed host and 45 on the unlisted control over the same months, and the most common set, beginning
+\code{amazonbot}, \code{applebot}, \code{baiduspider}, \code{bingbot}, appeared on 11 sources at the listed host and 15
+at the control. The fingerprinting proposal stands; the association with being listed does not.\footnote{The 126-day
+counts include every source, not only those in identified datacentre ranges, and so are not directly comparable to
+version 1's 42. Pairs that one vendor legitimately presents, such as Meta's two crawlers, are excluded by the
+six-or-more threshold.}
+
+\subsection{Polling burden, corrected}\label{sec:polling}
+Version 1 reported that \code{mcpbeat} issued 338 requests per day at a two-second median interval. The two seconds
+is the spacing between the two requests of a single check. Taking checks as bursts separated by more than a minute,
+the median interval between checks was 951 seconds, about 16 minutes, in a sample from 30 November to 17 December.
+Its average over the full 126 days was 263 requests per day.
+
+Version 1 described a monitor, SentinelOracle, that declared in its user-agent that it does not invoke tools and,
+after an opt-out, reduced its rate to one request every three days. That reduction did not persist. In the same
+December sample it made 18.5 requests per day at a median interval of 70 minutes, and over 126 days it averaged 10.8
+per day from two sources. We have not established when the change occurred. The three-orders-of-magnitude spread
+between the heaviest and lightest monitors that version 1 reported was therefore a spread at one moment, not a
+stable property of the clients.
+
+\subsection{Screening observed from the inside, and what followed}\label{sec:screen}
+Version 1 described a directory that reads the official registry continuously, screens each server before listing it,
+and health-checks listed servers every fifteen minutes, making the server reachable from that directory's consumer
+assistant without the operator's involvement. After the server added a tool that answers without a credential, the
+same directory's assistant made 97 tool invocations, the third-largest number of any client, including questions in
+both directions on a single route within a minute, the shape of a trip being planned for a person. A listing the
+operator never sought became, three months later, one of the few sources of actual use.
+
+\section{Discussion}
+
+\textbf{For operators.} Listing is effective, and its cost is the watcher population: thousands of requests a day that
+read capabilities, check health and grade conformance, and that grow in number of sources long after volume has
+levelled. It is not exposure to attack. The secret-file scanning, dev-server probing and forged crawler identities in
+an MCP server's logs arrive at an unlisted host in the same volumes, and should be defended against as such, not
+attributed to the listing or treated as a reason not to list.
+
+\textbf{For specification editors and server implementers.} The clearest message from the server side is that clients
+adopt a specification revision faster than servers implement it. A third of discovery-capable traffic was using the
+2026-07-28 lifecycle within four months, against a server that did not support it. Implementing \code{server/discover}
+is cheap for a server that keeps no session state. Separately, the persistent arrival of Agent2Agent verbs at MCP
+endpoints suggests that agents handling both protocols do not reliably keep them apart; an explicit, distinguishable
+error for a foreign protocol's method would help such clients recover.
+
+\textbf{For registry and directory operators.} The case for published polling intervals and honored opt-outs is
+weaker than version 1 suggested, because the one opt-out we observed did not last. An opt-out that is not persistent
+is a temporary courtesy rather than a mechanism. A machine-readable, cacheable statement of the polling interval an
+operator will accept, which pollers re-read, would be more durable than a per-client arrangement.
+
+\textbf{For measurement.} A single-host study cannot attribute traffic to the event it studies. Version 1's reports of
+hostile traffic were accurate and its implication was not; a control host costs little and removes the ambiguity.
+User-agent classification remains unreliable in both directions, and identity sets remain a better fingerprint than
+addresses.
+
+\section{Limitations}
+Two hosts are still a very small sample, and they differ in more than the listing. The listed host is an established
+consumer service with a presence in AI search results; the control is a single static page that attracts far less
+crawling. Rates are therefore compared within each host, before and after, as well as across hosts, and the hostile
+classes are compared in level only where both hosts were observed in the same months.
+
+The listed host's pre-listing logs have gaps, and the control has no logs before March 2026. The clean
+single-intervention window ends on 9 October; later weeks include the operator actions of \S\ref{sec:intervention}, and
+the December rise in sources cannot be separated from them. Request classes are assigned by path, so a request that
+matches an MCP path on the control may be a generic route probe rather than an MCP-specific one; the October rise is
+nonetheless a change against the control's own history. Declared client names are available from the application log
+only from 27 November; earlier client attribution uses the User-Agent. The definitions used here differ from those of
+version 1 where \S\ref{sec:changes} says so, and version 1's 45-day figures are retained under its own definitions.
+
+As before, a server that was found and kept running is unrepresentative of MCP servers in general, most of which are
+neither \cite{padilla}. We characterize the traffic induced at one listed, authenticated server and its unlisted
+counterpart, not prevalence across the ecosystem. The control will be listed on a known date in a later version,
+giving a second before-and-after on a host with no prior presence.
+
+\section{Conclusion}
+A single registry listing raised the MCP traffic of a production server by three orders of magnitude and kept it
+there for eighteen weeks, while an unlisted host in the same cloud region saw almost none. The listing did not raise
+the server's exposure to scanning or exploitation: those arrived before the listing and at the unlisted host alike.
+The cost of being found is the attention of the watcher population, which reads a server's capabilities 35 times for
+every attempt to use them, adopts new protocol revisions before servers do, and keeps growing in number after its
+volume has settled. When the server offered something usable without a credential, a few agents used it, among them
+one that reached the server only because a directory had found it.
+
+\section*{Data availability}
+Aggregate tables for both hosts, the aggregation script and version 1's 45-day files are at
+\url{https://github.com/bnhall-spec/mcp-cost-of-being-found}. Raw logs and source addresses are not released.
+
+\begin{thebibliography}{99}\small
+\bibitem{guo} H. Guo, Y. Hao, Y. Zhang, M. Xu, P. Lv, J. Chen, and X. Cheng. A Measurement Study of Model Context Protocol Ecosystem. arXiv:2509.25292 [cs.CY], 2025.
+\bibitem{zhou} H. Zhou et al. A First Measurement Study on Authentication Security in Real-World Remote MCP Servers. arXiv:2605.22333 [cs.CR], May 2026.
+\bibitem{li} X. Li and X. Gao. A First Look at the Security Issues in the Model Context Protocol Ecosystem. arXiv:2510.16558 [cs.CR], 2025 (v2, April 2026).
+\bibitem{zhao} S. Zhao et al. Parasites in the Toolchain: A Large-Scale Analysis of Attacks on the MCP Ecosystem. arXiv:2509.06572 [cs.CR], 2025 (v5, May 2026).
+\bibitem{padilla} N. Padilla. Exposed by Design: A Dynamic Security Assessment of Internet-Facing MCP Servers at Scale. arXiv:2608.00150 [cs.CR], August 2026.
+\bibitem{sohail} M. A. Sohail. Characterizing Network Centralization and Observability in the Remote MCP Ecosystem. arXiv:2609.19100 [cs.CR], September 2026.
+\bibitem{fomite} The Fomite. We published an MCP server. Two dozen robots showed up to inspect it. \url{https://thefomite.com/report}, accessed September 2026.
+\bibitem{rfc9728} M. B. Jones, P. Hunt, and A. Parecki. OAuth 2.0 Protected Resource Metadata. RFC 9728, IETF, 2025.
+\bibitem{discover} Model Context Protocol. \code{server/discover}. Specification, protocol revision 2026-07-28. \url{https://modelcontextprotocol.io/specification/latest/server/discover}, accessed December 2026.
+\bibitem{rubysdk} Model Context Protocol Ruby SDK. Server discovery (SEP-2575). \url{https://ruby.sdk.modelcontextprotocol.io/server/discovery/}, accessed December 2026.
+\bibitem{kothari} A. Kothari. How to list your MCP server on the MCP Registry. Tallyfy, June 2026.
+\bibitem{medori} P.-L. Medori. Listing a remote MCP server in every directory: what each one actually checks. dev.to, September 2026.
+\bibitem{cloudflare} Cloudflare. Verified bots. Developer documentation, accessed September 2026.
+\bibitem{cve} MITRE / NVD. CVE-2026-39364: Vite dev server \code{server.fs.deny} bypass via query parameters. Published 7 April 2026. \url{https://nvd.nist.gov/vuln/detail/CVE-2026-39364}
+\end{thebibliography}
+\end{document}
