@@ -1,10 +1,41 @@
 # The Cost of Being Found — dataset
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23070611.svg)](https://doi.org/10.5281/zenodo.23070611)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25334289.svg)](https://doi.org/10.5281/zenodo.25334289)
 
-Server-side observations of a public Model Context Protocol server over the 45 days following a single registry listing.
+Server-side observations of a public Model Context Protocol server after a single registry listing: 45 days in
+version 1, 126 days with an unlisted control host in version 2.
 
-**Paper:** *The Cost of Being Found: Six Weeks of Server-Side Observation After One MCP Registry Listing.* Bowman Hall, 2026. [DOI: 10.5281/zenodo.23070611](https://doi.org/10.5281/zenodo.23070611).
+**Paper, version 2 (December 2026):** *The Cost of Being Found: Eighteen Weeks of Server-Side Observation After One MCP
+Registry Listing, With an Unlisted Control.* Bowman Hall. [DOI: 10.5281/zenodo.25334289](https://doi.org/10.5281/zenodo.25334289).
+PDF and LaTeX source in [`paper/v2/`](paper/v2/).
+
+**Paper, version 1 (September 2026):** *The Cost of Being Found: Six Weeks of Server-Side Observation After One MCP
+Registry Listing.* [DOI: 10.5281/zenodo.23070611](https://doi.org/10.5281/zenodo.23070611).
+
+## Version 2 at a glance
+
+| per day | listed host, before | listed host, after | control, before | control, after |
+|---|---|---|---|---|
+| MCP-endpoint requests | 0.71 | 1,477 | 0.59 | 2.4 |
+| `.env` / secret-file requests (monthly range) | 158–559 | 277–500 | 93–270 | 169–358 |
+
+The listing caused the MCP traffic; it did not cause the hostile traffic, which reached the unlisted control at the
+same rates. Version 2 also corrects version 1: `server/discover` is defined in MCP protocol revision 2026-07-28
+(SEP-2575), and the 6.4/day baseline counted a broader discovery surface than the paper's text said. See §1.2 of the
+paper.
+
+| file | what it holds |
+|---|---|
+| `data/v2/listed_host.md` / `.json` | aggregate tables for the listed server, 8 Dec 2025 – 16 Dec 2026 |
+| `data/v2/control_host.md` / `.json` | the same tables for the unlisted control, 5 Mar – 16 Dec 2026 |
+| `paper_aggregates.py` | the script that produced them (standard library only; no addresses in its output) |
+
+Version 2's files contain no source addresses at all: every address is reduced to a salted hash held in memory for one
+run. The control host is not named.
+
+---
+
+## Version 1 files
 
 **Licence:** CC0 1.0 (data) · MIT (code)
 
@@ -98,7 +129,9 @@ cannot supply it: every JSON-RPC request appears there only as `POST /mcp`.
 ## Reproducing
 
 ```
-python3 mcp_dataset.py -o ./data <access-log> [<older-log> ...]
+python3 mcp_dataset.py -o ./data <access-log> [<older-log> ...]          # version 1 CSVs
+PAPER_EXCLUDE=<your own addresses> python3 paper_aggregates.py --label listed_host --out ./listed_host \
+    --mcp-log '<mcp application log>' <access logs, plain, .gz or .tar.gz>   # version 2 tables
 ```
 
 The window is anchored on `T0` in the script. Outputs are the CSVs listed above.
@@ -120,12 +153,12 @@ only surviving record of the first fortnight, including the day of the listing.
 ```bibtex
 @misc{hall2026cost,
   author = {Bowman Hall},
-  title  = {The Cost of Being Found: Six Weeks of Server-Side Observation
-            After One MCP Registry Listing},
+  title  = {The Cost of Being Found: Eighteen Weeks of Server-Side Observation
+            After One MCP Registry Listing, With an Unlisted Control},
   year   = {2026},
-  eprint = {XXXX.XXXXX},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CR}
+  note   = {Version 2},
+  publisher = {Zenodo},
+  doi    = {10.5281/zenodo.25334289}
 }
 ```
 
