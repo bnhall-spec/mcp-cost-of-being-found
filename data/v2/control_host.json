@@ -1,0 +1,639 @@
+{
+ "label": "control host",
+ "listed_utc": "2026-08-12T17:25:00",
+ "first_utc": "2026-03-05T22:17:48",
+ "last_complete_day": "2026-12-16",
+ "access_files": [
+  "requests-10-01-26.txt.gz",
+  "requests.log"
+ ],
+ "mcp_files": [],
+ "lines_read": 287422,
+ "duplicate_lines_dropped": 0,
+ "unparsed_lines": 2095,
+ "s1": {
+  "days_post": 126,
+  "days_pre_in_logs": 160,
+  "requests_post": 140617,
+  "mcp_requests_post": 302,
+  "mcp_per_day_post": 2.4,
+  "mcp_per_day_pre_in_logs": 0.59,
+  "paper_baseline_per_day": 6.4,
+  "weeks": [
+   {
+    "week": 0,
+    "dates": "2026-08-13..2026-08-18",
+    "days": 6,
+    "requests": "4,341",
+    "mcp": "8",
+    "mcp_per_day": 1.3,
+    "mcp_sources": 6
+   },
+   {
+    "week": 1,
+    "dates": "2026-08-19..2026-08-25",
+    "days": 7,
+    "requests": "10,328",
+    "mcp": "5",
+    "mcp_per_day": 0.7,
+    "mcp_sources": 3
+   },
+   {
+    "week": 2,
+    "dates": "2026-08-26..2026-09-01",
+    "days": 7,
+    "requests": "20,260",
+    "mcp": "4",
+    "mcp_per_day": 0.6,
+    "mcp_sources": 2
+   },
+   {
+    "week": 3,
+    "dates": "2026-09-02..2026-09-08",
+    "days": 7,
+    "requests": "8,385",
+    "mcp": "4",
+    "mcp_per_day": 0.6,
+    "mcp_sources": 2
+   },
+   {
+    "week": 4,
+    "dates": "2026-09-09..2026-09-15",
+    "days": 7,
+    "requests": "7,241",
+    "mcp": "2",
+    "mcp_per_day": 0.3,
+    "mcp_sources": 1
+   },
+   {
+    "week": 5,
+    "dates": "2026-09-16..2026-09-22",
+    "days": 7,
+    "requests": "6,600",
+    "mcp": "3",
+    "mcp_per_day": 0.4,
+    "mcp_sources": 2
+   },
+   {
+    "week": 6,
+    "dates": "2026-09-23..2026-09-29",
+    "days": 7,
+    "requests": "8,998",
+    "mcp": "2",
+    "mcp_per_day": 0.3,
+    "mcp_sources": 2
+   },
+   {
+    "week": 7,
+    "dates": "2026-09-30..2026-10-06",
+    "days": 7,
+    "requests": "7,765",
+    "mcp": "11",
+    "mcp_per_day": 1.6,
+    "mcp_sources": 9
+   },
+   {
+    "week": 8,
+    "dates": "2026-10-07..2026-10-13",
+    "days": 7,
+    "requests": "9,652",
+    "mcp": "4",
+    "mcp_per_day": 0.6,
+    "mcp_sources": 3
+   },
+   {
+    "week": 9,
+    "dates": "2026-10-14..2026-10-20",
+    "days": 7,
+    "requests": "9,009",
+    "mcp": "27",
+    "mcp_per_day": 3.9,
+    "mcp_sources": 24
+   },
+   {
+    "week": 10,
+    "dates": "2026-10-21..2026-10-27",
+    "days": 7,
+    "requests": "6,806",
+    "mcp": "13",
+    "mcp_per_day": 1.9,
+    "mcp_sources": 12
+   },
+   {
+    "week": 11,
+    "dates": "2026-10-28..2026-11-03",
+    "days": 7,
+    "requests": "7,413",
+    "mcp": "30",
+    "mcp_per_day": 4.3,
+    "mcp_sources": 28
+   },
+   {
+    "week": 12,
+    "dates": "2026-11-04..2026-11-10",
+    "days": 7,
+    "requests": "9,680",
+    "mcp": "32",
+    "mcp_per_day": 4.6,
+    "mcp_sources": 29
+   },
+   {
+    "week": 13,
+    "dates": "2026-11-11..2026-11-17",
+    "days": 7,
+    "requests": "5,494",
+    "mcp": "30",
+    "mcp_per_day": 4.3,
+    "mcp_sources": 30
+   },
+   {
+    "week": 14,
+    "dates": "2026-11-18..2026-11-24",
+    "days": 7,
+    "requests": "3,993",
+    "mcp": "28",
+    "mcp_per_day": 4.0,
+    "mcp_sources": 25
+   },
+   {
+    "week": 15,
+    "dates": "2026-11-25..2026-12-01",
+    "days": 7,
+    "requests": "5,438",
+    "mcp": "35",
+    "mcp_per_day": 5.0,
+    "mcp_sources": 19
+   },
+   {
+    "week": 16,
+    "dates": "2026-12-02..2026-12-08",
+    "days": 7,
+    "requests": "5,265",
+    "mcp": "30",
+    "mcp_per_day": 4.3,
+    "mcp_sources": 10
+   },
+   {
+    "week": 17,
+    "dates": "2026-12-09..2026-12-15",
+    "days": 7,
+    "requests": "3,354",
+    "mcp": "29",
+    "mcp_per_day": 4.1,
+    "mcp_sources": 11
+   },
+   {
+    "week": 18,
+    "dates": "2026-12-16..2026-12-16",
+    "days": 1,
+    "requests": "595",
+    "mcp": "5",
+    "mcp_per_day": 5.0,
+    "mcp_sources": 2
+   }
+  ],
+  "regression": {
+   "full": {
+    "days": 126,
+    "slope_per_day": 0.042,
+    "intercept": -0.26,
+    "r2": 0.4853,
+    "mean": 2.4
+   },
+   "weeks_0_5": {
+    "days": 41,
+    "slope_per_day": -0.025,
+    "intercept": 1.13,
+    "r2": 0.0602,
+    "mean": 0.63
+   },
+   "weeks_6_N": {
+    "days": 85,
+    "slope_per_day": 0.052,
+    "intercept": 1.05,
+    "r2": 0.373,
+    "mean": 3.25
+   }
+  }
+ },
+ "s2": {
+  "top_clients": [
+   {
+    "client": "Infrawatch",
+    "class": "monitor / scorer",
+    "requests": 98,
+    "sources": 82,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 0,
+    "share_le_4096": "100.0%"
+   },
+   {
+    "client": "python-httpx",
+    "class": "library / SDK",
+    "requests": 32,
+    "sources": 20,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 0,
+    "share_le_4096": "100.0%"
+   },
+   {
+    "client": "(browser)",
+    "class": "other",
+    "requests": 32,
+    "sources": 32,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 228,
+    "share_le_4096": "100.0%"
+   },
+   {
+    "client": "OAI-SearchBot",
+    "class": "registry / crawler",
+    "requests": 1,
+    "sources": 1,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 0,
+    "share_le_4096": "100.0%"
+   },
+   {
+    "client": "ClaudeBot",
+    "class": "assistant / IDE",
+    "requests": 1,
+    "sources": 1,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 0,
+    "share_le_4096": "100.0%"
+   },
+   {
+    "client": "Applebot",
+    "class": "registry / crawler",
+    "requests": 1,
+    "sources": 1,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 0,
+    "share_le_4096": "100.0%"
+   },
+   {
+    "client": "CensysInspect",
+    "class": "other",
+    "requests": 1,
+    "sources": 1,
+    "max_bytes": 196,
+    "tool_calls": 0,
+    "oauth_requests": 0,
+    "share_le_4096": "100.0%"
+   }
+  ],
+  "share_mcp_responses_le_4096": "100.0%",
+  "polling": {}
+ },
+ "s3": {
+  "methods": {},
+  "tools_list_to_call": null,
+  "tools_call_outcomes": {},
+  "top_callers": [],
+  "daily_0102_go_client_days": 0
+ },
+ "s4": {
+  "by_month": [],
+  "discover_top_ua": [],
+  "recurring_unknown": []
+ },
+ "s5": {
+  "funnel_sources": {
+   "1 /mcp request": 232,
+   "3 authorization-server metadata": 12,
+   "4 client registration": 51,
+   "5 authorize": 4,
+   "6 token": 6
+  },
+  "funnel_after_mcp": {
+   "1 /mcp request": 232,
+   "3 authorization-server metadata": 2,
+   "4 client registration": 6,
+   "5 authorize": 3,
+   "6 token": 1
+  },
+  "get_405_total": 0,
+  "get_405_by_month": {},
+  "get_405_top": []
+ },
+ "s6": {
+  "sources_with_2plus_vendor_identities": 92,
+  "identities_distribution": {
+   "2": 27,
+   "3": 12,
+   "4": 5,
+   "5": 3,
+   "6": 45
+  },
+  "top_combinations": [
+   [
+    "amazonbot + applebot + baiduspider + bingbot",
+    15
+   ],
+   [
+    "amazonbot + applebot + bun + bytespider",
+    10
+   ],
+   [
+    "amazonbot + chatgpt-user + claudebot + gptbot",
+    6
+   ],
+   [
+    "amazonbot + applebot + baiduspider + bytespider",
+    5
+   ],
+   [
+    "bun + googlebot",
+    5
+   ],
+   [
+    "bun + go-http-client",
+    4
+   ],
+   [
+    "curl + go-http-client",
+    3
+   ],
+   [
+    "amazonbot + anthropic-ai + applebot + bytespider",
+    3
+   ],
+   [
+    "curl + googlebot + python-requests",
+    3
+   ],
+   [
+    "chatgpt-user + googlebot",
+    3
+   ]
+  ],
+  "hostile": [
+   [
+    "env_secrets",
+    66991,
+    300.37,
+    2912
+   ],
+   [
+    "vite_devserver",
+    3218,
+    20.37,
+    110
+   ],
+   [
+    "cve_2026_39364",
+    783,
+    5.45,
+    48
+   ],
+   [
+    "traversal",
+    3938,
+    21.11,
+    121
+   ],
+   [
+    "wordpress",
+    22096,
+    105.18,
+    1229
+   ],
+   [
+    "php_probe",
+    10606,
+    26.74,
+    869
+   ],
+   [
+    "admin_infra",
+    3477,
+    15.39,
+    608
+   ],
+   [
+    "backup_dump",
+    16086,
+    28.56,
+    447
+   ]
+  ],
+  "hostile_sources": 4581,
+  "blind_mcp_probes": {
+   "requests": 397,
+   "sources": 232,
+   "by_month": {
+    "2026-03": 12,
+    "2026-04": 14,
+    "2026-05": 18,
+    "2026-06": 19,
+    "2026-07": 23,
+    "2026-08": 25,
+    "2026-09": 11,
+    "2026-10": 72,
+    "2026-11": 133,
+    "2026-12": 70
+   },
+   "top": [
+    [
+     "Infrawatch",
+     210
+    ],
+    [
+     "python-httpx",
+     140
+    ],
+    [
+     "(browser)",
+     42
+    ],
+    [
+     "OAI-SearchBot",
+     1
+    ],
+    [
+     "ClaudeBot",
+     1
+    ],
+    [
+     "Applebot",
+     1
+    ],
+    [
+     "TLM-Audit-Scanner",
+     1
+    ],
+    [
+     "CensysInspect",
+     1
+    ]
+   ]
+  }
+ },
+ "s7": {
+  "mcp_endpoint": {
+   "2026-03": 0.44,
+   "2026-04": 0.47,
+   "2026-05": 0.58,
+   "2026-06": 0.63,
+   "2026-07": 0.74,
+   "2026-08": 0.81,
+   "2026-09": 0.37,
+   "2026-10": 2.32,
+   "2026-11": 4.43,
+   "2026-12": 4.38
+  },
+  "post_mcp": {
+   "2026-03": 0.22,
+   "2026-04": 0.23,
+   "2026-05": 0.26,
+   "2026-06": 0.3,
+   "2026-07": 0.39,
+   "2026-08": 0.26,
+   "2026-09": 0.2,
+   "2026-10": 0.68,
+   "2026-11": 0.57,
+   "2026-12": 0.81
+  },
+  "oauth_discovery": {
+   "2026-03": 0.0,
+   "2026-04": 0.03,
+   "2026-05": 0.03,
+   "2026-06": 0.07,
+   "2026-07": 0.16,
+   "2026-08": 0.1,
+   "2026-09": 0.0,
+   "2026-10": 0.0,
+   "2026-11": 0.13,
+   "2026-12": 0.06
+  },
+  "agent_discovery": {
+   "2026-03": 0.15,
+   "2026-04": 0.1,
+   "2026-05": 0.1,
+   "2026-06": 0.47,
+   "2026-07": 0.52,
+   "2026-08": 0.81,
+   "2026-09": 0.63,
+   "2026-10": 0.61,
+   "2026-11": 0.7,
+   "2026-12": 1.0
+  },
+  "env_secrets": {
+   "2026-03": 98.85,
+   "2026-04": 92.93,
+   "2026-05": 204.06,
+   "2026-06": 270.0,
+   "2026-07": 136.35,
+   "2026-08": 373.61,
+   "2026-09": 358.47,
+   "2026-10": 293.52,
+   "2026-11": 291.27,
+   "2026-12": 169.25
+  },
+  "vite_devserver": {
+   "2026-03": 0.15,
+   "2026-04": 0.7,
+   "2026-05": 1.81,
+   "2026-06": 0.87,
+   "2026-07": 4.68,
+   "2026-08": 38.1,
+   "2026-09": 34.87,
+   "2026-10": 17.03,
+   "2026-11": 3.2,
+   "2026-12": 7.19
+  },
+  "cve_2026_39364": {
+   "2026-03": 0.0,
+   "2026-04": 0.0,
+   "2026-05": 0.0,
+   "2026-06": 0.0,
+   "2026-07": 0.06,
+   "2026-08": 6.52,
+   "2026-09": 5.5,
+   "2026-10": 12.68,
+   "2026-11": 0.7,
+   "2026-12": 0.0
+  },
+  "traversal": {
+   "2026-03": 0.41,
+   "2026-04": 0.33,
+   "2026-05": 1.1,
+   "2026-06": 6.3,
+   "2026-07": 31.55,
+   "2026-08": 22.68,
+   "2026-09": 14.63,
+   "2026-10": 26.32,
+   "2026-11": 6.83,
+   "2026-12": 34.56
+  },
+  "wordpress": {
+   "2026-03": 69.11,
+   "2026-04": 21.7,
+   "2026-05": 25.35,
+   "2026-06": 23.4,
+   "2026-07": 122.74,
+   "2026-08": 175.0,
+   "2026-09": 115.8,
+   "2026-10": 97.9,
+   "2026-11": 68.43,
+   "2026-12": 18.69
+  },
+  "php_probe": {
+   "2026-03": 24.89,
+   "2026-04": 12.57,
+   "2026-05": 74.13,
+   "2026-06": 39.8,
+   "2026-07": 25.19,
+   "2026-08": 76.81,
+   "2026-09": 31.57,
+   "2026-10": 30.35,
+   "2026-11": 28.93,
+   "2026-12": 9.19
+  },
+  "admin_infra": {
+   "2026-03": 2.26,
+   "2026-04": 3.37,
+   "2026-05": 9.0,
+   "2026-06": 8.5,
+   "2026-07": 22.48,
+   "2026-08": 26.55,
+   "2026-09": 13.0,
+   "2026-10": 5.97,
+   "2026-11": 9.93,
+   "2026-12": 24.25
+  },
+  "backup_dump": {
+   "2026-03": 2.93,
+   "2026-04": 37.3,
+   "2026-05": 49.0,
+   "2026-06": 13.1,
+   "2026-07": 250.19,
+   "2026-08": 72.97,
+   "2026-09": 42.3,
+   "2026-10": 23.19,
+   "2026-11": 14.67,
+   "2026-12": 33.12
+  }
+ },
+ "s7_sources": {
+  "mcp_endpoint": 232,
+  "post_mcp": 68,
+  "oauth_discovery": 12,
+  "agent_discovery": 101,
+  "env_secrets": 2912,
+  "vite_devserver": 110,
+  "cve_2026_39364": 48,
+  "traversal": 121,
+  "wordpress": 1229,
+  "php_probe": 869,
+  "admin_infra": 608,
+  "backup_dump": 447
+ }
+}
